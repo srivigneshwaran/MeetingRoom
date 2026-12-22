@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Meeting Room Booking</title>
+  <style>
+    :root {
+      --bg: #f5f7fb;
+      --card: #ffffff;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --danger: #dc2626;
+      --danger-hover: #b91c1c;
+      --success-bg: #dcfce7;
+      --success-text: #166534;
+      --error-bg: #fee2e2;
+      --error-text: #991b1b;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    .container {
+      max-width: 820px;
+      margin: 32px auto;
+      padding: 0 16px;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    h1 { margin: 0; font-size: 1.6rem; }
+    .subtitle { color: var(--muted); font-size: 0.95rem; margin: 2px 0 0; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 20px;
+      margin-bottom: 20px;
+    }
+    .card h2 { margin: 0 0 14px; font-size: 1.15rem; }
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 14px;
+      align-items: end;
+    }
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    label { font-size: 0.85rem; font-weight: 600; color: var(--muted); }
+    input, select, button {
+      font: inherit;
+      padding: 9px 12px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: #fff;
+    }
+    button {
+      cursor: pointer;
+      border: none;
+      font-weight: 600;
+      transition: background 0.15s ease;
+    }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover:not(:disabled) { background: var(--primary-hover); }
+    .btn-primary:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-danger { background: var(--danger); color: #fff; padding: 6px 10px; font-size: 0.85rem; }
+    .btn-danger:hover { background: var(--danger-hover); }
+    .alert {
+      padding: 12px 16px;
+      border-radius: 8px;
+      margin-bottom: 16px;
+      display: none;
+      font-weight: 500;
+    }
+    .alert.success { display: block; background: var(--success-bg); color: var(--success-text); }
+    .alert.error { display: block; background: var(--error-bg); color: var(--error-text); }
+    .booking-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: #fafafa;
+    }
+    .item-meta { font-size: 0.85rem; color: var(--muted); }
+    .empty { color: var(--muted); font-style: italic; padding: 8px 0; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>Meeting Room Booking</h1>
+        <p class="subtitle">Select a room and an available 1-hour time slot (09:00–18:00)</p>
+      </div>
+      <a href="/" style="color: var(--primary); text-decoration: none; font-size: 0.9rem;">API Overview &rarr;</a>
+    </header>
+
+    <div id="alert" class="alert" role="status"></div>
+
+    <section class="card">
+      <h2>Book a Slot</h2>
+      <form id="bookingForm" class="form-grid">
+        <div class="field">
+          <label for="dateInput">Date</label>
+          <input type="date" id="dateInput" required />
+        </div>
+
+        <div class="field">
+          <label for="roomSelect">Meeting Room</label>
+          <select id="roomSelect" required></select>
+        </div>
+
+        <div class="field">
+          <label for="slotSelect">Available Time Slot</label>
+          <select id="slotSelect" required></select>
+        </div>
+
+        <div class="field">
+          <label for="bookedByInput">Your Name *</label>
+          <input type="text" id="bookedByInput" required placeholder="e.g. Alice" />
+        </div>
+
+        <div class="field">
+          <label for="titleInput">Meeting Title (optional)</label>
+          <input type="text" id="titleInput" placeholder="e.g. Sprint Planning" />
+        </div>
+
+        <div class="field">
+          <button type="submit" id="bookBtn" class="btn-primary">Book Slot</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="card">
+      <h2>Booked Slots for <span id="bookedDateLabel"></span></h2>
+      <div id="bookingsList" class="booking-list"></div>
+    </section>
+  </div>
+
+  <script>
+    const dateInput = document.getElementById("dateInput");
+    const roomSelect = document.getElementById("roomSelect");
+    const slotSelect = document.getElementById("slotSelect");
+    const bookedByInput = document.getElementById("bookedByInput");
+    const titleInput = document.getElementById("titleInput");
+    const bookBtn = document.getElementById("bookBtn");
+    const bookingForm = document.getElementById("bookingForm");
+    const bookingsList = document.getElementById("bookingsList");
+    const bookedDateLabel = document.getElementById("bookedDateLabel");
+    const alertBox = document.getElementById("alert");
+
+    function getCookie(name) {
+      const match = document.cookie.match(new RegExp("(^| )" + name + "=([^;]+)"));
+      return match ? decodeURIComponent(match[2]) : "";
+    }
+
+    function showAlert(message, type) {
+      alertBox.textContent = message;
+      alertBox.className = "alert " + type;
+    }
+
+    function clearAlert() {
+      alertBox.className = "alert";
+      alertBox.textContent = "";
+    }
+
+    function todayISO() {
+      const now = new Date();
+      const offset = now.getTimezoneOffset() * 60000;
+      return new Date(now - offset).toISOString().slice(0, 10);
+    }
+
+    async function loadRooms() {
+      const res = await fetch("/rooms/");
+      const rooms = await res.json();
+      roomSelect.innerHTML = "";
+      rooms.forEach((room) => {
+        const opt = document.createElement("option");
+        opt.value = room.id;
+        opt.textContent = `${room.name} (Capacity: ${room.capacity})`;
+        roomSelect.appendChild(opt);
+      });
+    }
+
+    async function loadAvailableSlots() {
+      const selectedDate = dateInput.value;
+      const roomId = roomSelect.value;
+      if (!selectedDate || !roomId) return;
+
+      const params = new URLSearchParams({ date: selectedDate, room_id: roomId });
+      const res = await fetch(`/slots/free/?${params.toString()}`);
+      const slots = await res.json();
+
+      slotSelect.innerHTML = "";
+      if (!slots.length) {
+        const opt = document.createElement("option");
+        opt.value = "";
+        opt.textContent = "No free slots available";
+        slotSelect.appendChild(opt);
+        slotSelect.disabled = true;
+        bookBtn.disabled = true;
+        return;
+      }
+
+      slotSelect.disabled = false;
+      bookBtn.disabled = false;
+      slots.forEach((slot) => {
+        const opt = document.createElement("option");
+        opt.value = slot.start_hour;
+        opt.textContent = slot.time_range;
+        slotSelect.appendChild(opt);
+      });
+    }
+
+    async function loadBookings() {
+      const selectedDate = dateInput.value;
+      bookedDateLabel.textContent = selectedDate;
+      const params = new URLSearchParams({ date: selectedDate });
+      const res = await fetch(`/bookings/?${params.toString()}`);
+      const bookings = await res.json();
+
+      bookingsList.innerHTML = "";
+      if (!bookings.length) {
+        bookingsList.innerHTML = '<div class="empty">No bookings for this date yet.</div>';
+        return;
+      }
+
+      bookings.forEach((b) => {
+        const row = document.createElement("div");
+        row.className = "item";
+
+        const titlePart = b.title ? ` &mdash; ${b.title}` : "";
+        const info = document.createElement("div");
+        info.innerHTML = `<strong>${b.room_name}</strong> (${b.time_range})<div class="item-meta">Booked by ${b.booked_by}${titlePart}</div>`;
+
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "btn-danger";
+        btn.textContent = "Cancel";
+        btn.addEventListener("click", () => cancelBooking(b.id));
+
+        row.appendChild(info);
+        row.appendChild(btn);
+        bookingsList.appendChild(row);
+      });
+    }
+
+    async function refreshAll() {
+      await Promise.all([loadAvailableSlots(), loadBookings()]);
+    }
+
+    bookingForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      clearAlert();
+
+      if (!slotSelect.value) return;
+
+      const payload = {
+        room_id: Number(roomSelect.value),
+        date: dateInput.value,
+        start_hour: Number(slotSelect.value),
+        booked_by: bookedByInput.value.trim(),
+        title: titleInput.value.trim(),
+      };
+
+      const res = await fetch("/bookings/", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-CSRFToken": getCookie("csrftoken"),
+        },
+        body: JSON.stringify(payload),
+      });
+
+      const data = await res.json();
+      if (!res.ok) {
+        showAlert(data.detail || "Could not create booking.", "error");
+        await refreshAll();
+        return;
+      }
+
+      showAlert(`Booked ${data.room_name} (${data.time_range}) for ${data.booked_by}.`, "success");
+      bookedByInput.value = "";
+      titleInput.value = "";
+      await refreshAll();
+    });
+
+    async function cancelBooking(bookingId) {
+      clearAlert();
+      const res = await fetch(`/bookings/${bookingId}/`, {
+        method: "DELETE",
+        headers: {
+          "X-CSRFToken": getCookie("csrftoken"),
+        },
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        showAlert(data.detail || "Could not cancel booking.", "error");
+        return;
+      }
+      showAlert(`Booking #${bookingId} cancelled.`, "success");
+      await refreshAll();
+    }
+
+    dateInput.addEventListener("change", () => {
+      clearAlert();
+      refreshAll();
+    });
+    roomSelect.addEventListener("change", () => {
+      clearAlert();
+      loadAvailableSlots();
+    });
+
+    (async function init() {
+      const today = todayISO();
+      dateInput.min = today;
+      dateInput.value = today;
+      await loadRooms();
+      await refreshAll();
+    })();
+  </script>
+</body>
+</html>
