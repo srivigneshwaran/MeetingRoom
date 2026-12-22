@@ -8,8 +8,13 @@ from rest_framework.test import APITestCase
 class MeetingRoomAPITests(APITestCase):
     def setUp(self) -> None:
         self.test_date = (timezone.localdate() + timedelta(days=1)).isoformat()
-    def test_root_endpoint(self) -> None:
+    def test_root_endpoint_serves_ui(self) -> None:
         response = self.client.get("/")
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertContains(response, "Meeting Room Booking")
+
+    def test_api_overview_endpoint(self) -> None:
+        response = self.client.get("/api/")
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertIn("endpoints", response.data)
 
